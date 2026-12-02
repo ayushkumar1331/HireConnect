@@ -1,204 +1,284 @@
-import { useState } from 'react'
-import { Eye, EyeOff, Info, Lock, Mail, User } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { BriefcaseBusiness, CheckCircle2, GraduationCap, Lock, Mail, User } from 'lucide-react'
+import AuthCard from '../components/auth/AuthCard'
+import Button from '../components/ui/Button'
+import FormInput from '../components/ui/FormInput'
+import { MIN_PASSWORD_LENGTH, validateRegisterForm } from '../utils/authValidation'
 
 const roles = [
-  { id: 'candidate', label: 'Job Seeker' },
-  { id: 'employer', label: 'Employer' },
+  {
+    id: 'Student',
+    label: 'Student',
+    description: 'Looking for jobs & internships',
+    icon: GraduationCap,
+  },
+  {
+    id: 'Recruiter',
+    label: 'Recruiter',
+    description: 'Hiring talent for a team',
+    icon: BriefcaseBusiness,
+  },
 ]
 
 function RegisterPage() {
-  const [role, setRole] = useState('candidate')
-  const [fullName, setFullName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [confirmPassword, setConfirmPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [formNotice, setFormNotice] = useState('')
+  const [formData, setFormData] = useState({
+    fullName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    role: 'Student',
+    acceptedTerms: false,
+  })
+  const [errors, setErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [uiNotice, setUiNotice] = useState('')
+  const submitTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (submitTimerRef.current) {
+        clearTimeout(submitTimerRef.current)
+      }
+    }
+  }, [])
+
+  const handleChange = (event) => {
+    const { name, type, value, checked } = event.target
+    const nextValue = type === 'checkbox' ? checked : value
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: nextValue,
+    }))
+
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }))
+    }
+
+    // Clear confirmPassword mismatch error if password or confirmPassword changes
+    if ((name === 'password' || name === 'confirmPassword') && errors.confirmPassword) {
+      setErrors((prev) => ({ ...prev, confirmPassword: '' }))
+    }
+
+    if (uiNotice) {
+      setUiNotice('')
+    }
+  }
+
+  const handleRoleSelect = (selectedRole) => {
+    setFormData((prev) => ({
+      ...prev,
+      role: selectedRole,
+    }))
+
+    if (errors.role) {
+      setErrors((prev) => ({ ...prev, role: '' }))
+    }
+
+    if (uiNotice) {
+      setUiNotice('')
+    }
+  }
 
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    if (password !== confirmPassword) {
-      setFormNotice('Passwords do not match. Please check and try again.')
+    const validationErrors = validateRegisterForm(formData)
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      setUiNotice('')
       return
     }
 
-    // Day 1 scope: frontend UI only. Registration API will connect to Express + MongoDB later.
-    setFormNotice(
-      'Registration form validated locally. Account creation will be enabled once the backend API is built.',
-    )
+    setErrors({})
+    setIsSubmitting(true)
+
+    // Day 2 scope: frontend form validation only. No user record is created or stored yet.
+    submitTimerRef.current = setTimeout(() => {
+      setIsSubmitting(false)
+      setUiNotice(
+        `All registration fields passed frontend validation (${formData.role}). Account creation will be enabled once the backend API is built.`,
+      )
+    }, 350)
   }
 
   return (
-    <section className="mx-auto flex max-w-md px-4 py-14 sm:px-6">
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Create your account
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Join HireConnect as a candidate or hiring team
-          </p>
-        </div>
+    <AuthCard
+      title="Create your account"
+      subtitle="Join HireConnect as a Student or Recruiter"
+      bannerText={
+        <>
+          <strong>Day 2 Frontend Only:</strong> This form checks validation
+          rules locally. Accounts will be saved to MongoDB when the backend is
+          added.
+        </>
+      }
+      footerPrompt="Already have an account?"
+      footerLinkText="Sign in"
+      footerLinkTo="/login"
+    >
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        <div>
+          <span
+            id="register-role-label"
+            className="block text-sm font-medium text-slate-700"
+          >
+            Select your role
+          </span>
+          <div
+            role="radiogroup"
+            aria-labelledby="register-role-label"
+            className="mt-1.5 grid grid-cols-2 gap-2.5"
+          >
+            {roles.map((item) => {
+              const RoleIcon = item.icon
+              const isSelected = formData.role === item.id
 
-        <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <p>
-            <strong>Day 1 UI Preview:</strong> Backend registration is not
-            connected yet. User accounts will be persisted in MongoDB later.
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div>
-            <span className="block text-sm font-medium text-slate-700">
-              I am registering as a
-            </span>
-            <div className="mt-1.5 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
-              {roles.map((item) => (
+              return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setRole(item.id)}
-                  className={`cursor-pointer rounded-lg py-2 text-xs font-semibold transition ${
-                    role === item.id
-                      ? 'bg-white text-indigo-600 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => handleRoleSelect(item.id)}
+                  className={`flex cursor-pointer flex-col items-start rounded-xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    isSelected
+                      ? 'border-indigo-600 bg-indigo-50/70 ring-1 ring-indigo-600'
+                      : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
                   }`}
                 >
-                  {item.label}
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
+                      isSelected ? 'text-indigo-700' : 'text-slate-800'
+                    }`}
+                  >
+                    <RoleIcon className="h-4 w-4" aria-hidden="true" />
+                    {item.label}
+                  </span>
+                  <span className="mt-0.5 text-xs text-slate-500">
+                    {item.description}
+                  </span>
                 </button>
-              ))}
-            </div>
+              )
+            })}
           </div>
-
-          <div>
-            <label
-              htmlFor="register-name"
-              className="block text-sm font-medium text-slate-700"
-            >
-              {role === 'employer' ? 'Full Name / Company Contact' : 'Full Name'}
-            </label>
-            <div className="relative mt-1.5">
-              <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="register-name"
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Aarav Sharma"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="register-email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email address
-            </label>
-            <div className="relative mt-1.5">
-              <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="register-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="register-password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <div className="relative mt-1.5">
-              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="register-password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-10 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="register-confirm-password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Confirm password
-            </label>
-            <div className="relative mt-1.5">
-              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="register-confirm-password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                minLength={6}
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Re-enter your password"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {formNotice && (
-            <div
-              role="status"
-              className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-800"
-            >
-              {formNotice}
-            </div>
+          {errors.role && (
+            <p role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
+              {errors.role}
+            </p>
           )}
+        </div>
 
-          <button
-            type="submit"
-            className="w-full cursor-pointer rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
-          >
-            Create Account
-          </button>
-        </form>
+        <FormInput
+          id="register-full-name"
+          name="fullName"
+          type="text"
+          label="Full name"
+          value={formData.fullName}
+          onChange={handleChange}
+          placeholder="Aarav Sharma"
+          autoComplete="name"
+          icon={User}
+          error={errors.fullName}
+        />
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Already have an account?{' '}
-          <Link
-            to="/login"
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+        <FormInput
+          id="register-email"
+          name="email"
+          type="email"
+          label="Email address"
+          value={formData.email}
+          onChange={handleChange}
+          placeholder="you@example.com"
+          autoComplete="email"
+          icon={Mail}
+          error={errors.email}
+        />
+
+        <FormInput
+          id="register-password"
+          name="password"
+          type="password"
+          label="Password"
+          value={formData.password}
+          onChange={handleChange}
+          placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          autoComplete="new-password"
+          icon={Lock}
+          enablePasswordToggle
+          hint={`Must be at least ${MIN_PASSWORD_LENGTH} characters long.`}
+          error={errors.password}
+        />
+
+        <FormInput
+          id="register-confirm-password"
+          name="confirmPassword"
+          type="password"
+          label="Confirm password"
+          value={formData.confirmPassword}
+          onChange={handleChange}
+          placeholder="Re-enter your password"
+          autoComplete="new-password"
+          icon={Lock}
+          enablePasswordToggle
+          error={errors.confirmPassword}
+        />
+
+        <div>
+          <label
+            htmlFor="register-terms"
+            className="flex cursor-pointer items-start gap-2.5 text-sm text-slate-600 select-none"
           >
-            Sign in
-          </Link>
-        </p>
-      </div>
-    </section>
+            <input
+              id="register-terms"
+              name="acceptedTerms"
+              type="checkbox"
+              checked={formData.acceptedTerms}
+              onChange={handleChange}
+              aria-invalid={Boolean(errors.acceptedTerms)}
+              aria-describedby={errors.acceptedTerms ? 'register-terms-error' : undefined}
+              className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span className="leading-snug">
+              I agree to the{' '}
+              <span className="font-medium text-slate-900">Terms and Conditions</span>{' '}
+              and acknowledge this is a frontend-only Day 2 preview.
+            </span>
+          </label>
+          {errors.acceptedTerms && (
+            <p
+              id="register-terms-error"
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-rose-600"
+            >
+              {errors.acceptedTerms}
+            </p>
+          )}
+        </div>
+
+        {uiNotice && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900"
+          >
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600"
+              aria-hidden="true"
+            />
+            <span>{uiNotice}</span>
+          </div>
+        )}
+
+        <Button
+          type="submit"
+          fullWidth
+          isLoading={isSubmitting}
+          loadingText="Validating..."
+        >
+          Register
+        </Button>
+      </form>
+    </AuthCard>
   )
 }
 

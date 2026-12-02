@@ -1,123 +1,166 @@
-import { useState } from 'react'
-import { Eye, EyeOff, Info, Lock, Mail } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { CheckCircle2, Lock, Mail } from 'lucide-react'
+import AuthCard from '../components/auth/AuthCard'
+import Button from '../components/ui/Button'
+import FormInput from '../components/ui/FormInput'
+import { MIN_PASSWORD_LENGTH, validateLoginForm } from '../utils/authValidation'
 
 function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
-  const [backendNotice, setBackendNotice] = useState(false)
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+    rememberMe: false,
+  })
+  const [errors, setErrors] = useState({})
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [uiNotice, setUiNotice] = useState('')
+  const submitTimerRef = useRef(null)
+
+  useEffect(() => {
+    return () => {
+      if (submitTimerRef.current) {
+        clearTimeout(submitTimerRef.current)
+      }
+    }
+  }, [])
+
+  const handleChange = (event) => {
+    const { name, type, value, checked } = event.target
+    const nextValue = type === 'checkbox' ? checked : value
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: nextValue,
+    }))
+
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: '' }))
+    }
+
+    if (uiNotice) {
+      setUiNotice('')
+    }
+  }
+
+  const handleForgotPasswordClick = () => {
+    setUiNotice(
+      'Forgot Password is a UI-only link on Day 2. Password reset will be enabled once backend APIs are connected.',
+    )
+  }
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    // Day 1 scope: frontend UI only. Real authentication will connect to Express + MongoDB later.
-    setBackendNotice(true)
+
+    const validationErrors = validateLoginForm(formData)
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      setUiNotice('')
+      return
+    }
+
+    setErrors({})
+    setIsSubmitting(true)
+
+    // Day 2 scope: demonstrate loading + validated frontend state without fake login or localStorage password storage.
+    submitTimerRef.current = setTimeout(() => {
+      setIsSubmitting(false)
+      setUiNotice(
+        'All login fields passed frontend validation. No authentication request was sent because the backend is not connected yet.',
+      )
+    }, 350)
   }
 
   return (
-    <section className="mx-auto flex max-w-md px-4 py-14 sm:px-6">
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Welcome back
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Sign in to your HireConnect account
-          </p>
-        </div>
+    <AuthCard
+      title="Welcome back"
+      subtitle="Sign in to your HireConnect account"
+      bannerText={
+        <>
+          <strong>Day 2 Frontend Only:</strong> This form validates your inputs
+          on the client. Real login with Express &amp; MongoDB will be built in a
+          later stage.
+        </>
+      }
+      footerPrompt="Don't have an account?"
+      footerLinkText="Register here"
+      footerLinkTo="/register"
+    >
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        <FormInput
+          id="login-email"
+          name="email"
+          type="email"
+          label="Email address"
+          value={formData.email}
+          onChange={handleChange}
+          placeholder="you@example.com"
+          autoComplete="email"
+          icon={Mail}
+          error={errors.email}
+        />
 
-        <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-          <p>
-            <strong>Day 1 UI Preview:</strong> Backend authentication is not
-            connected yet. Login API endpoints will be added in a later phase.
-          </p>
-        </div>
+        <FormInput
+          id="login-password"
+          name="password"
+          type="password"
+          label="Password"
+          value={formData.password}
+          onChange={handleChange}
+          placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+          autoComplete="current-password"
+          icon={Lock}
+          enablePasswordToggle
+          error={errors.password}
+        />
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-          <div>
-            <label
-              htmlFor="login-email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email address
-            </label>
-            <div className="relative mt-1.5">
-              <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="login-email"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <div className="relative mt-1.5">
-              <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pr-10 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-                className="absolute top-1/2 right-3 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          {backendNotice && (
-            <div
-              role="status"
-              className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-800"
-            >
-              No authentication request was sent because the backend server is
-              scheduled for a future milestone.
-            </div>
-          )}
+        <div className="flex items-center justify-between gap-3">
+          <label
+            htmlFor="login-remember"
+            className="inline-flex cursor-pointer items-center gap-2 text-sm text-slate-600 select-none"
+          >
+            <input
+              id="login-remember"
+              name="rememberMe"
+              type="checkbox"
+              checked={formData.rememberMe}
+              onChange={handleChange}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            <span>Remember me</span>
+          </label>
 
           <button
-            type="submit"
-            className="w-full cursor-pointer rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+            type="button"
+            onClick={handleForgotPasswordClick}
+            className="cursor-pointer text-sm font-medium text-indigo-600 transition hover:text-indigo-700 focus:outline-none focus-visible:underline"
           >
-            Sign In
+            Forgot password?
           </button>
-        </form>
+        </div>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{' '}
-          <Link
-            to="/register"
-            className="font-semibold text-indigo-600 hover:text-indigo-700"
+        {uiNotice && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900"
           >
-            Register here
-          </Link>
-        </p>
-      </div>
-    </section>
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600"
+              aria-hidden="true"
+            />
+            <span>{uiNotice}</span>
+          </div>
+        )}
+
+        <Button
+          type="submit"
+          fullWidth
+          isLoading={isSubmitting}
+          loadingText="Validating..."
+        >
+          Login
+        </Button>
+      </form>
+    </AuthCard>
   )
 }
 

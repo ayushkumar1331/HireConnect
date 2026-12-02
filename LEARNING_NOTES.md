@@ -23,3 +23,22 @@
 
 ## 4. Day 1 Scope Boundaries
 - No backend APIs, database connections, or fake login flows were implemented yet; `LoginPage` and `RegisterPage` are frontend UI previews ready for Express + MongoDB integration in upcoming sessions.
+
+---
+
+# HireConnect – Day 2 Learning Notes
+
+## 1. Controlled Form Components
+- Stored form fields in a single `formData` state object via `useState`, passing `value` (or `checked` for checkboxes) and `onChange` to inputs.
+- Used a shared `handleChange` handler with computed property updates (`[name]: nextValue`) instead of writing separate state setters for every input.
+
+## 2. Reusable UI Components & Separation of Concerns
+- **`FormInput.jsx`**: Encapsulates labels, leading icons, password visibility toggling, and accessible error attributes (`aria-invalid`, `aria-describedby`, `role="alert"`).
+- **`Button.jsx`**: Supports button variants (`primary` / `secondary`), `fullWidth`, and `isLoading` spinner states with `aria-busy`.
+- **`AuthCard.jsx`**: Shares the card container, header, Day 2 notice banner, and page switch links between `LoginPage` and `RegisterPage`.
+- **`authValidation.js`**: Extracts pure validation functions (`validateLoginForm`, `validateRegisterForm`) out of JSX components so rules are readable and reusable.
+
+## 3. Form Submission & Validation Flow
+- Added `noValidate` on `<form>` and called `event.preventDefault()` inside `onSubmit` so React validates every field cleanly without full-page reloads or inconsistent browser tooltips.
+- Checked required fields, email syntax, minimum password length (8 characters), password confirmation match, and Terms acceptance.
+- Cleared field-level errors as the user edits the corresponding field, and never stored passwords in `localStorage`.
