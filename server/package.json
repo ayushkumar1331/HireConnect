@@ -1,0 +1,20 @@
+{
+  "name": "hireconnect-server",
+  "version": "1.0.0",
+  "description": "Backend REST API for HireConnect built with Node.js, Express, and MongoDB",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.13.2"
+  }
+}

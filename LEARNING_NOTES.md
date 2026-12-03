@@ -42,3 +42,23 @@
 - Added `noValidate` on `<form>` and called `event.preventDefault()` inside `onSubmit` so React validates every field cleanly without full-page reloads or inconsistent browser tooltips.
 - Checked required fields, email syntax, minimum password length (8 characters), password confirmation match, and Terms acceptance.
 - Cleared field-level errors as the user edits the corresponding field, and never stored passwords in `localStorage`.
+
+---
+
+# HireConnect – Day 3 Learning Notes
+
+## 1. Backend Architecture (`server/`)
+- Used Node.js with native JavaScript ES Modules (`"type": "module"` in `server/package.json`).
+- Organized `server/src/` by responsibility:
+  - `config/db.js`: Reusable `connectDB()` function using Mongoose.
+  - `controllers/healthController.js`: Request handler returning the health JSON payload.
+  - `routes/healthRoutes.js`: Express `Router` mapping `GET /health` under `/api/v1`.
+  - `middlewares/errorMiddleware.js`: Centralized 404 (`notFoundHandler`) and global error handler (`errorHandler`).
+  - `app.js`: Express application setup (CORS, `express.json()`, routes, error middlewares).
+  - `index.js`: Loads `.env` (`dotenv/config`), connects to MongoDB first, and only then calls `app.listen(PORT)`.
+
+## 2. Database Connection Guard
+- Calling `await connectDB()` before `app.listen()` guarantees the server never accepts HTTP traffic if `MONGODB_URI` is missing or MongoDB is unreachable.
+
+## 3. Environment & Security Hygiene
+- Secrets live in `server/.env` (excluded via `.gitignore`), while `server/.env.example` documents required keys (`PORT`, `MONGODB_URI`, `CLIENT_URL`) with placeholder values only.
