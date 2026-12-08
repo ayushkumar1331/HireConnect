@@ -71,7 +71,7 @@ function Footer() {
 
         <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-slate-800 pt-6 text-xs text-slate-500 sm:flex-row">
           <p>&copy; {currentYear} HireConnect. Built with the MERN Stack.</p>
-          <p>Day 1 Frontend Foundation &bull; Sample Listings</p>
+          <p>MongoDB &bull; Express.js &bull; React &bull; Node.js</p>
         </div>
       </div>
     </footer>

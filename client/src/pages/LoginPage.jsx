@@ -7,17 +7,17 @@ import FormInput from '../components/ui/FormInput'
 import { useAuth } from '../context/useAuth'
 import { MIN_PASSWORD_LENGTH, validateLoginForm } from '../utils/authValidation'
 
-function getPostAuthRoute(fromPath) {
+function getPostAuthRoute(user, fromPath) {
   if (fromPath && fromPath !== '/login' && fromPath !== '/register') {
     return fromPath
   }
-  return '/jobs'
+  return user?.role === 'Recruiter' ? '/recruiter/dashboard' : '/jobs'
 }
 
 function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { isAuthenticated, login } = useAuth()
+  const { user, isAuthenticated, login } = useAuth()
 
   const [formData, setFormData] = useState({
     email: '',
@@ -39,7 +39,12 @@ function LoginPage() {
   }, [])
 
   if (isAuthenticated && !successMessage) {
-    return <Navigate to={getPostAuthRoute(location.state?.from)} replace />
+    return (
+      <Navigate
+        to={getPostAuthRoute(user, location.state?.from)}
+        replace
+      />
+    )
   }
 
   const handleChange = (event) => {
@@ -91,7 +96,7 @@ function LoginPage() {
         `${response?.message || 'Login successful.'} Redirecting to your workspace...`,
       )
 
-      const targetRoute = getPostAuthRoute(location.state?.from)
+      const targetRoute = getPostAuthRoute(response?.user, location.state?.from)
       redirectTimerRef.current = setTimeout(() => {
         navigate(targetRoute, { replace: true })
       }, 650)

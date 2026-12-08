@@ -1,23 +1,28 @@
 import { useState } from 'react'
-import { Briefcase, MapPin, Search } from 'lucide-react'
+import { Briefcase, GraduationCap, MapPin, Search } from 'lucide-react'
+import { EXPERIENCE_LEVELS, JOB_TYPES } from '../services/jobService'
 
 function JobSearch({
-  initialQuery = '',
+  initialTitle = '',
   initialLocation = '',
-  initialType = 'All',
+  initialJobType = 'All',
+  initialExperienceLevel = 'All',
   onSearch,
   compact = false,
+  showExperienceFilter = false,
 }) {
-  const [query, setQuery] = useState(initialQuery)
+  const [title, setTitle] = useState(initialTitle)
   const [location, setLocation] = useState(initialLocation)
-  const [type, setType] = useState(initialType)
+  const [jobType, setJobType] = useState(initialJobType)
+  const [experienceLevel, setExperienceLevel] = useState(initialExperienceLevel)
 
   const handleSubmit = (event) => {
     event.preventDefault()
     onSearch({
-      query: query.trim(),
+      title: title.trim(),
       location: location.trim(),
-      type,
+      jobType,
+      experienceLevel,
     })
   }
 
@@ -27,26 +32,34 @@ function JobSearch({
         onSubmit={handleSubmit}
         className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-lg shadow-slate-200/60 md:grid-cols-12 md:items-center"
       >
-        <label className="relative flex items-center md:col-span-5">
+        <label
+          className={`relative flex items-center ${
+            showExperienceFilter ? 'md:col-span-4' : 'md:col-span-5'
+          }`}
+        >
           <Search className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Job title, skill, or company..."
-            aria-label="Job title, skill, or company"
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            placeholder="Job title (e.g. Frontend, MERN)..."
+            aria-label="Job title"
             className="w-full rounded-xl border border-transparent bg-slate-50 py-3 pr-3 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:outline-none"
           />
         </label>
 
-        <label className="relative flex items-center md:col-span-3">
+        <label
+          className={`relative flex items-center ${
+            showExperienceFilter ? 'md:col-span-2' : 'md:col-span-3'
+          }`}
+        >
           <MapPin className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="City or Remote"
-            aria-label="City or Remote"
+            aria-label="Location"
             className="w-full rounded-xl border border-transparent bg-slate-50 py-3 pr-3 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:outline-none"
           />
         </label>
@@ -54,16 +67,38 @@ function JobSearch({
         <label className="relative flex items-center md:col-span-2">
           <Briefcase className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
           <select
-            value={type}
-            onChange={(e) => setType(e.target.value)}
+            value={jobType}
+            onChange={(e) => setJobType(e.target.value)}
             aria-label="Job type"
             className="w-full appearance-none rounded-xl border border-transparent bg-slate-50 py-3 pr-8 pl-10 text-sm text-slate-700 focus:border-indigo-300 focus:bg-white focus:outline-none"
           >
             <option value="All">All Types</option>
-            <option value="Full-Time">Full-Time</option>
-            <option value="Internship">Internship</option>
+            {JOB_TYPES.map((typeOption) => (
+              <option key={typeOption} value={typeOption}>
+                {typeOption}
+              </option>
+            ))}
           </select>
         </label>
+
+        {showExperienceFilter && (
+          <label className="relative flex items-center md:col-span-2">
+            <GraduationCap className="pointer-events-none absolute left-3.5 h-4 w-4 text-slate-400" />
+            <select
+              value={experienceLevel}
+              onChange={(e) => setExperienceLevel(e.target.value)}
+              aria-label="Experience level"
+              className="w-full appearance-none rounded-xl border border-transparent bg-slate-50 py-3 pr-8 pl-10 text-sm text-slate-700 focus:border-indigo-300 focus:bg-white focus:outline-none"
+            >
+              <option value="All">All Levels</option>
+              {EXPERIENCE_LEVELS.map((level) => (
+                <option key={level} value={level}>
+                  {level}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
 
         <button
           type="submit"

@@ -1,18 +1,21 @@
 import { useState } from 'react'
-import { BriefcaseBusiness, LogOut, Menu, User, X } from 'lucide-react'
+import { BriefcaseBusiness, LayoutDashboard, LogOut, Menu, User, X } from 'lucide-react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/useAuth'
-
-const navLinks = [
-  { to: '/', label: 'Home' },
-  { to: '/jobs', label: 'Jobs & Internships' },
-]
 
 function Navbar() {
   const navigate = useNavigate()
   const { user, isAuthenticated, isAuthLoading, logout } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+
+  const navLinks = [
+    { to: '/', label: 'Home' },
+    { to: '/jobs', label: 'Jobs & Internships' },
+    ...(user?.role === 'Recruiter'
+      ? [{ to: '/recruiter/dashboard', label: 'Recruiter Dashboard' }]
+      : []),
+  ]
 
   const linkClassName = ({ isActive }) =>
     `text-sm font-medium transition ${
@@ -75,6 +78,16 @@ function Navbar() {
                   {user.role}
                 </span>
               </div>
+
+              {user.role === 'Recruiter' && (
+                <Link
+                  to="/recruiter/dashboard"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+                >
+                  <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                  Post a Job
+                </Link>
+              )}
 
               <button
                 type="button"

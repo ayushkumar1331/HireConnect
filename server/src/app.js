@@ -4,6 +4,7 @@ import express from 'express'
 import { errorHandler, notFoundHandler } from './middlewares/errorMiddleware.js'
 import authRoutes from './routes/authRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
+import jobRoutes from './routes/jobRoutes.js'
 
 const app = express()
 
@@ -21,6 +22,7 @@ app.use(cookieParser())
 
 app.use('/api/v1', healthRoutes)
 app.use('/api/v1/auth', authRoutes)
+app.use('/api/v1/jobs', jobRoutes)
 
 app.use(notFoundHandler)
 app.use(errorHandler)

@@ -7,11 +7,11 @@ import JobSearch from '../components/JobSearch'
 function HomePage() {
   const navigate = useNavigate()
 
-  const handleSearch = ({ query, location, type }) => {
+  const handleSearch = ({ title, location, jobType }) => {
     const params = new URLSearchParams()
-    if (query) params.set('q', query)
+    if (title) params.set('title', title)
     if (location) params.set('location', location)
-    if (type && type !== 'All') params.set('type', type)
+    if (jobType && jobType !== 'All') params.set('jobType', jobType)
 
     const search = params.toString()
     navigate(search ? `/jobs?${search}` : '/jobs')

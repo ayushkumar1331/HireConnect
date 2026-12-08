@@ -45,11 +45,15 @@ function Categories() {
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {categoriesData.map((category) => {
           const IconComponent = categoryIconMap[category.id] || Code2
+          const targetUrl =
+            category.id === 'internships'
+              ? '/jobs?jobType=Internship'
+              : `/jobs?title=${encodeURIComponent(category.name.split(' ')[0])}`
 
           return (
             <Link
               key={category.id}
-              to={`/jobs?category=${encodeURIComponent(category.name)}`}
+              to={targetUrl}
               className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md"
             >
               <div className="flex items-center justify-between">

@@ -32,7 +32,7 @@ const roles = [
 
 function RegisterPage() {
   const navigate = useNavigate()
-  const { isAuthenticated, register } = useAuth()
+  const { user, isAuthenticated, register } = useAuth()
 
   const [formData, setFormData] = useState({
     fullName: '',
@@ -57,7 +57,12 @@ function RegisterPage() {
   }, [])
 
   if (isAuthenticated && !successMessage) {
-    return <Navigate to="/jobs" replace />
+    return (
+      <Navigate
+        to={user?.role === 'Recruiter' ? '/recruiter/dashboard' : '/jobs'}
+        replace
+      />
+    )
   }
 
   const handleChange = (event) => {
@@ -129,8 +134,10 @@ function RegisterPage() {
         `${response?.message || 'Registration successful.'} Setting up your workspace...`,
       )
 
+      const nextRoute =
+        response?.user?.role === 'Recruiter' ? '/recruiter/dashboard' : '/jobs'
       redirectTimerRef.current = setTimeout(() => {
-        navigate('/jobs', { replace: true })
+        navigate(nextRoute, { replace: true })
       }, 650)
     } catch (error) {
       if (error.errors) {
