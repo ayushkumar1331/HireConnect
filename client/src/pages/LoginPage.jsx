@@ -1,28 +1,46 @@
 import { useEffect, useRef, useState } from 'react'
-import { CheckCircle2, Lock, Mail } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Lock, Mail } from 'lucide-react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import AuthCard from '../components/auth/AuthCard'
 import Button from '../components/ui/Button'
 import FormInput from '../components/ui/FormInput'
+import { useAuth } from '../context/useAuth'
 import { MIN_PASSWORD_LENGTH, validateLoginForm } from '../utils/authValidation'
 
+function getPostAuthRoute(fromPath) {
+  if (fromPath && fromPath !== '/login' && fromPath !== '/register') {
+    return fromPath
+  }
+  return '/jobs'
+}
+
 function LoginPage() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { isAuthenticated, login } = useAuth()
+
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    rememberMe: false,
+    rememberMe: true,
   })
   const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [uiNotice, setUiNotice] = useState('')
-  const submitTimerRef = useRef(null)
+  const redirectTimerRef = useRef(null)
 
   useEffect(() => {
     return () => {
-      if (submitTimerRef.current) {
-        clearTimeout(submitTimerRef.current)
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current)
       }
     }
   }, [])
+
+  if (isAuthenticated && !successMessage) {
+    return <Navigate to={getPostAuthRoute(location.state?.from)} replace />
+  }
 
   const handleChange = (event) => {
     const { name, type, value, checked } = event.target
@@ -37,55 +55,91 @@ function LoginPage() {
       setErrors((prev) => ({ ...prev, [name]: '' }))
     }
 
-    if (uiNotice) {
-      setUiNotice('')
+    if (serverError) {
+      setServerError('')
+    }
+
+    if (successMessage) {
+      setSuccessMessage('')
     }
   }
 
-  const handleForgotPasswordClick = () => {
-    setUiNotice(
-      'Forgot Password is a UI-only link on Day 2. Password reset will be enabled once backend APIs are connected.',
-    )
-  }
-
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     const validationErrors = validateLoginForm(formData)
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
-      setUiNotice('')
+      setServerError('')
+      setSuccessMessage('')
       return
     }
 
     setErrors({})
+    setServerError('')
+    setSuccessMessage('')
     setIsSubmitting(true)
 
-    // Day 2 scope: demonstrate loading + validated frontend state without fake login or localStorage password storage.
-    submitTimerRef.current = setTimeout(() => {
-      setIsSubmitting(false)
-      setUiNotice(
-        'All login fields passed frontend validation. No authentication request was sent because the backend is not connected yet.',
+    try {
+      const response = await login({
+        email: formData.email.trim(),
+        password: formData.password,
+        rememberMe: formData.rememberMe,
+      })
+
+      setSuccessMessage(
+        `${response?.message || 'Login successful.'} Redirecting to your workspace...`,
       )
-    }, 350)
+
+      const targetRoute = getPostAuthRoute(location.state?.from)
+      redirectTimerRef.current = setTimeout(() => {
+        navigate(targetRoute, { replace: true })
+      }, 650)
+    } catch (error) {
+      if (error.errors) {
+        setErrors(error.errors)
+      }
+      setServerError(error.message || 'Unable to log in. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <AuthCard
       title="Welcome back"
       subtitle="Sign in to your HireConnect account"
-      bannerText={
-        <>
-          <strong>Day 2 Frontend Only:</strong> This form validates your inputs
-          on the client. Real login with Express &amp; MongoDB will be built in a
-          later stage.
-        </>
-      }
       footerPrompt="Don't have an account?"
       footerLinkText="Register here"
       footerLinkTo="/register"
     >
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        {serverError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-800"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+              aria-hidden="true"
+            />
+            <span>{serverError}</span>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900"
+          >
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+              aria-hidden="true"
+            />
+            <span>{successMessage}</span>
+          </div>
+        )}
+
         <FormInput
           id="login-email"
           name="email"
@@ -126,36 +180,15 @@ function LoginPage() {
               onChange={handleChange}
               className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
-            <span>Remember me</span>
+            <span>Keep me signed in for 7 days</span>
           </label>
-
-          <button
-            type="button"
-            onClick={handleForgotPasswordClick}
-            className="cursor-pointer text-sm font-medium text-indigo-600 transition hover:text-indigo-700 focus:outline-none focus-visible:underline"
-          >
-            Forgot password?
-          </button>
         </div>
-
-        {uiNotice && (
-          <div
-            role="status"
-            className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900"
-          >
-            <CheckCircle2
-              className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600"
-              aria-hidden="true"
-            />
-            <span>{uiNotice}</span>
-          </div>
-        )}
 
         <Button
           type="submit"
           fullWidth
           isLoading={isSubmitting}
-          loadingText="Validating..."
+          loadingText="Signing in..."
         >
           Login
         </Button>

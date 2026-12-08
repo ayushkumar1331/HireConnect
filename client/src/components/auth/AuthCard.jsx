@@ -23,10 +23,12 @@ function AuthCard({
           <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>
         </div>
 
-        <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-          <p>{bannerText}</p>
-        </div>
+        {bannerText && (
+          <div className="mt-6 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-relaxed text-amber-900">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+            <p>{bannerText}</p>
+          </div>
+        )}
 
         {children}
 

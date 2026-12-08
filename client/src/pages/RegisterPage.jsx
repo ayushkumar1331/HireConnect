@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { BriefcaseBusiness, CheckCircle2, GraduationCap, Lock, Mail, User } from 'lucide-react'
+import {
+  AlertCircle,
+  BriefcaseBusiness,
+  CheckCircle2,
+  GraduationCap,
+  Lock,
+  Mail,
+  User,
+} from 'lucide-react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import AuthCard from '../components/auth/AuthCard'
 import Button from '../components/ui/Button'
 import FormInput from '../components/ui/FormInput'
+import { useAuth } from '../context/useAuth'
 import { MIN_PASSWORD_LENGTH, validateRegisterForm } from '../utils/authValidation'
 
 const roles = [
@@ -21,6 +31,9 @@ const roles = [
 ]
 
 function RegisterPage() {
+  const navigate = useNavigate()
+  const { isAuthenticated, register } = useAuth()
+
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -30,17 +43,22 @@ function RegisterPage() {
     acceptedTerms: false,
   })
   const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [uiNotice, setUiNotice] = useState('')
-  const submitTimerRef = useRef(null)
+  const redirectTimerRef = useRef(null)
 
   useEffect(() => {
     return () => {
-      if (submitTimerRef.current) {
-        clearTimeout(submitTimerRef.current)
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current)
       }
     }
   }, [])
+
+  if (isAuthenticated && !successMessage) {
+    return <Navigate to="/jobs" replace />
+  }
 
   const handleChange = (event) => {
     const { name, type, value, checked } = event.target
@@ -55,13 +73,16 @@ function RegisterPage() {
       setErrors((prev) => ({ ...prev, [name]: '' }))
     }
 
-    // Clear confirmPassword mismatch error if password or confirmPassword changes
     if ((name === 'password' || name === 'confirmPassword') && errors.confirmPassword) {
       setErrors((prev) => ({ ...prev, confirmPassword: '' }))
     }
 
-    if (uiNotice) {
-      setUiNotice('')
+    if (serverError) {
+      setServerError('')
+    }
+
+    if (successMessage) {
+      setSuccessMessage('')
     }
   }
 
@@ -75,49 +96,87 @@ function RegisterPage() {
       setErrors((prev) => ({ ...prev, role: '' }))
     }
 
-    if (uiNotice) {
-      setUiNotice('')
+    if (serverError) {
+      setServerError('')
     }
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     const validationErrors = validateRegisterForm(formData)
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
-      setUiNotice('')
+      setServerError('')
+      setSuccessMessage('')
       return
     }
 
     setErrors({})
+    setServerError('')
+    setSuccessMessage('')
     setIsSubmitting(true)
 
-    // Day 2 scope: frontend form validation only. No user record is created or stored yet.
-    submitTimerRef.current = setTimeout(() => {
-      setIsSubmitting(false)
-      setUiNotice(
-        `All registration fields passed frontend validation (${formData.role}). Account creation will be enabled once the backend API is built.`,
+    try {
+      const response = await register({
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        password: formData.password,
+        role: formData.role,
+      })
+
+      setSuccessMessage(
+        `${response?.message || 'Registration successful.'} Setting up your workspace...`,
       )
-    }, 350)
+
+      redirectTimerRef.current = setTimeout(() => {
+        navigate('/jobs', { replace: true })
+      }, 650)
+    } catch (error) {
+      if (error.errors) {
+        setErrors(error.errors)
+      }
+      setServerError(error.message || 'Unable to create account. Please try again.')
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
     <AuthCard
       title="Create your account"
       subtitle="Join HireConnect as a Student or Recruiter"
-      bannerText={
-        <>
-          <strong>Day 2 Frontend Only:</strong> This form checks validation
-          rules locally. Accounts will be saved to MongoDB when the backend is
-          added.
-        </>
-      }
       footerPrompt="Already have an account?"
       footerLinkText="Sign in"
       footerLinkTo="/login"
     >
       <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        {serverError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-relaxed text-rose-800"
+          >
+            <AlertCircle
+              className="mt-0.5 h-4 w-4 shrink-0 text-rose-600"
+              aria-hidden="true"
+            />
+            <span>{serverError}</span>
+          </div>
+        )}
+
+        {successMessage && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs leading-relaxed text-emerald-900"
+          >
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+              aria-hidden="true"
+            />
+            <span>{successMessage}</span>
+          </div>
+        )}
+
         <div>
           <span
             id="register-role-label"
@@ -242,7 +301,7 @@ function RegisterPage() {
             <span className="leading-snug">
               I agree to the{' '}
               <span className="font-medium text-slate-900">Terms and Conditions</span>{' '}
-              and acknowledge this is a frontend-only Day 2 preview.
+              and Privacy Policy.
             </span>
           </label>
           {errors.acceptedTerms && (
@@ -256,24 +315,11 @@ function RegisterPage() {
           )}
         </div>
 
-        {uiNotice && (
-          <div
-            role="status"
-            className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs leading-relaxed text-indigo-900"
-          >
-            <CheckCircle2
-              className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600"
-              aria-hidden="true"
-            />
-            <span>{uiNotice}</span>
-          </div>
-        )}
-
         <Button
           type="submit"
           fullWidth
           isLoading={isSubmitting}
-          loadingText="Validating..."
+          loadingText="Creating account..."
         >
           Register
         </Button>
