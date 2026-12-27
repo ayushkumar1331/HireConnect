@@ -11,11 +11,21 @@ export function notFoundHandler(req, res, next) {
  * Centralized Express error-handling middleware.
  */
 export function errorHandler(err, req, res, _next) {
-  const statusCode = res.statusCode >= 400 ? res.statusCode : 500
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({
+      success: false,
+      message: 'Uploaded payload exceeds the maximum allowed size.',
+    })
+  }
 
-  res.status(statusCode).json({
+  const statusCode = res.statusCode >= 400 ? res.statusCode : err.statusCode || 500
+
+  return res.status(statusCode).json({
     success: false,
-    message: err.message || 'Internal server error',
+    message:
+      statusCode >= 500 && process.env.NODE_ENV === 'production'
+        ? 'Internal server error'
+        : err.message || 'Internal server error',
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   })
 }

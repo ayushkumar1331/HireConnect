@@ -1,6 +1,7 @@
 import { apiRequest } from './api'
 
 export const JOB_TYPES = ['Full-time', 'Part-time', 'Internship']
+export const WORK_MODES = ['On-site', 'Remote', 'Hybrid']
 export const EXPERIENCE_LEVELS = [
   'Fresher',
   'Entry-level',
@@ -57,5 +58,12 @@ export function updateJob(id, payload) {
 export function deleteJob(id) {
   return apiRequest(`/jobs/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export function reportJob(id, reason) {
+  return apiRequest(`/jobs/${id}/report`, {
+    method: 'POST',
+    body: { reason },
   })
 }

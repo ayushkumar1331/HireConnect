@@ -11,7 +11,9 @@ function getPostAuthRoute(user, fromPath) {
   if (fromPath && fromPath !== '/login' && fromPath !== '/register') {
     return fromPath
   }
-  return user?.role === 'Recruiter' ? '/recruiter/dashboard' : '/jobs'
+  if (user?.role === 'Admin') return '/admin/dashboard'
+  if (user?.role === 'Recruiter') return '/recruiter/dashboard'
+  return '/student/dashboard'
 }
 
 function LoginPage() {

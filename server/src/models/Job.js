@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 
 export const JOB_TYPES = ['Full-time', 'Part-time', 'Internship']
+export const WORK_MODES = ['On-site', 'Remote', 'Hybrid']
 export const EXPERIENCE_LEVELS = [
   'Fresher',
   'Entry-level',
@@ -46,6 +47,14 @@ const jobSchema = new mongoose.Schema(
         message: 'Job type must be Full-time, Part-time, or Internship',
       },
     },
+    workMode: {
+      type: String,
+      enum: {
+        values: WORK_MODES,
+        message: 'Work mode must be On-site, Remote, or Hybrid',
+      },
+      default: 'On-site',
+    },
     salaryRange: {
       type: String,
       required: [true, 'Salary or stipend range is required'],
@@ -84,6 +93,35 @@ const jobSchema = new mongoose.Schema(
       required: [true, 'Recruiter ID is required'],
       index: true,
     },
+    isReported: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    isDemo: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+    reports: [
+      {
+        reportedBy: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: 'User',
+          required: true,
+        },
+        reason: {
+          type: String,
+          required: true,
+          trim: true,
+          maxlength: 300,
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
   },
   {
     timestamps: true,

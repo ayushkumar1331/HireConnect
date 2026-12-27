@@ -57,12 +57,13 @@ function RegisterPage() {
   }, [])
 
   if (isAuthenticated && !successMessage) {
-    return (
-      <Navigate
-        to={user?.role === 'Recruiter' ? '/recruiter/dashboard' : '/jobs'}
-        replace
-      />
-    )
+    const target =
+      user?.role === 'Admin'
+        ? '/admin/dashboard'
+        : user?.role === 'Recruiter'
+          ? '/recruiter/dashboard'
+          : '/student/dashboard'
+    return <Navigate to={target} replace />
   }
 
   const handleChange = (event) => {

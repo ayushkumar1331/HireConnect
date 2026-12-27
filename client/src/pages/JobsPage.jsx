@@ -3,7 +3,7 @@ import { AlertCircle, ChevronLeft, ChevronRight, FilterX } from 'lucide-react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import JobCard from '../components/JobCard'
 import JobSearch from '../components/JobSearch'
-import { EXPERIENCE_LEVELS, JOB_TYPES, fetchJobs } from '../services/jobService'
+import { EXPERIENCE_LEVELS, JOB_TYPES, WORK_MODES, fetchJobs } from '../services/jobService'
 
 const JOBS_PER_PAGE = 6
 
@@ -15,6 +15,7 @@ function JobsPage() {
   const location = searchParams.get('location') || ''
   const jobType = searchParams.get('jobType') || 'All'
   const experienceLevel = searchParams.get('experienceLevel') || 'All'
+  const workMode = searchParams.get('workMode') || 'All'
   const rawPage = Number.parseInt(searchParams.get('page') || '1', 10)
   const page = Number.isFinite(rawPage) && rawPage > 0 ? rawPage : 1
 
@@ -45,6 +46,7 @@ function JobsPage() {
             location,
             jobType,
             experienceLevel,
+            workMode,
             page,
             limit: JOBS_PER_PAGE,
           },
@@ -73,7 +75,7 @@ function JobsPage() {
 
     loadJobs()
     return () => controller.abort()
-  }, [title, location, jobType, experienceLevel, page, reloadKey])
+  }, [title, location, jobType, experienceLevel, workMode, page, reloadKey])
 
   const updateParams = (updates, resetPage = true) => {
     const params = new URLSearchParams(searchParams)
@@ -117,7 +119,8 @@ function JobsPage() {
     Boolean(title) ||
     Boolean(location) ||
     jobType !== 'All' ||
-    experienceLevel !== 'All'
+    experienceLevel !== 'All' ||
+    workMode !== 'All'
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -202,6 +205,27 @@ function JobsPage() {
             }`}
           >
             {level}
+          </button>
+        ))}
+
+        <span className="mx-1 hidden h-4 w-px bg-slate-300 sm:inline-block" />
+
+        {WORK_MODES.map((mode) => (
+          <button
+            key={mode}
+            type="button"
+            onClick={() =>
+              updateParams({
+                workMode: workMode === mode ? 'All' : mode,
+              })
+            }
+            className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+              workMode === mode
+                ? 'bg-emerald-700 text-white'
+                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+            }`}
+          >
+            {mode}
           </button>
         ))}
       </div>

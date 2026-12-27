@@ -25,11 +25,12 @@ function ProtectedRoute({ allowedRoles, children }) {
   }
 
   if (allowedRoles && !allowedRoles.includes(user?.role)) {
+    const requiredLabel = allowedRoles.join(' or ')
     return (
       <Navigate
         to="/jobs"
         state={{
-          notice: 'Access restricted: Recruiter account required for that page.',
+          notice: `Access restricted: ${requiredLabel} account required for that page.`,
         }}
         replace
       />

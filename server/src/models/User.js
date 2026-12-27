@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 
-export const ALLOWED_ROLES = ['Student', 'Recruiter']
+export const PUBLIC_REGISTRATION_ROLES = ['Student', 'Recruiter']
+export const ALLOWED_ROLES = ['Student', 'Recruiter', 'Admin']
 
 const userSchema = new mongoose.Schema(
   {
@@ -30,10 +31,60 @@ const userSchema = new mongoose.Schema(
       type: String,
       enum: {
         values: ALLOWED_ROLES,
-        message: 'Role must be either Student or Recruiter',
+        message: 'Role must be Student, Recruiter, or Admin',
       },
       default: 'Student',
       required: true,
+    },
+    headline: {
+      type: String,
+      trim: true,
+      maxlength: [120, 'Headline cannot exceed 120 characters'],
+      default: '',
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: [1000, 'Bio cannot exceed 1000 characters'],
+      default: '',
+    },
+    location: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Location cannot exceed 100 characters'],
+      default: '',
+    },
+    skills: {
+      type: [String],
+      default: [],
+    },
+    companyName: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Company name cannot exceed 100 characters'],
+      default: '',
+    },
+    companyWebsite: {
+      type: String,
+      trim: true,
+      maxlength: [300, 'Company website cannot exceed 300 characters'],
+      default: '',
+    },
+    resumeUrl: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Resume URL cannot exceed 500 characters'],
+      default: '',
+    },
+    resumeName: {
+      type: String,
+      trim: true,
+      maxlength: [200, 'Resume filename cannot exceed 200 characters'],
+      default: '',
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
     },
   },
   {

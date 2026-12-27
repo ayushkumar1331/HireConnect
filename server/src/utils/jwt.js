@@ -37,11 +37,22 @@ export function verifyAuthToken(token) {
 }
 
 export function getAuthCookieOptions({ rememberMe = true } = {}) {
+  const isProduction = process.env.NODE_ENV === 'production'
   return {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
     ...(rememberMe ? { maxAge: SEVEN_DAYS_MS } : {}),
+    path: '/',
+  }
+}
+
+export function getClearCookieOptions() {
+  const isProduction = process.env.NODE_ENV === 'production'
+  return {
+    httpOnly: true,
+    sameSite: isProduction ? 'none' : 'lax',
+    secure: isProduction,
     path: '/',
   }
 }

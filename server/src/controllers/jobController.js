@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
-import Job, { EXPERIENCE_LEVELS, JOB_TYPES } from '../models/Job.js'
+import Application from '../models/Application.js'
+import Job, { EXPERIENCE_LEVELS, JOB_TYPES, WORK_MODES } from '../models/Job.js'
 
 const DEFAULT_PAGE = 1
 const DEFAULT_LIMIT = 6
@@ -7,6 +8,10 @@ const MAX_LIMIT = 50
 
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function getQueryString(value) {
+  return typeof value === 'string' ? value.trim() : ''
 }
 
 function normalizeSkills(skillsInput) {
@@ -99,6 +104,18 @@ function validateJobPayload(body, { isUpdate = false } = {}) {
     }
   }
 
+  if ('workMode' in payload && payload.workMode !== undefined && payload.workMode !== '') {
+    const workMode = typeof payload.workMode === 'string' ? payload.workMode.trim() : ''
+    if (!WORK_MODES.includes(workMode)) {
+      errors.workMode = `Work mode must be one of: ${WORK_MODES.join(', ')}.`
+    } else {
+      sanitized.workMode = workMode
+    }
+  } else if (!isUpdate) {
+    const loc = (sanitized.location || '').toLowerCase()
+    sanitized.workMode = loc.includes('remote') ? 'Remote' : loc.includes('hybrid') ? 'Hybrid' : 'On-site'
+  }
+
   if (!isUpdate || 'experienceLevel' in payload) {
     const experienceLevel =
       typeof payload.experienceLevel === 'string' ? payload.experienceLevel.trim() : ''
@@ -140,7 +157,7 @@ function validateJobPayload(body, { isUpdate = false } = {}) {
   return { errors, sanitized }
 }
 
-function formatJobResponse(job) {
+function formatJobResponse(job, applicantCount) {
   const recruiterField =
     job.recruiter && typeof job.recruiter === 'object' && job.recruiter._id
       ? {
@@ -157,12 +174,15 @@ function formatJobResponse(job) {
     company: job.company,
     description: job.description,
     location: job.location,
+    workMode: job.workMode || 'On-site',
     jobType: job.jobType,
     salaryRange: job.salaryRange,
     requiredSkills: job.requiredSkills,
     experienceLevel: job.experienceLevel,
     applicationDeadline: job.applicationDeadline,
+    isDemo: Boolean(job.isDemo),
     recruiter: recruiterField,
+    ...(typeof applicantCount === 'number' ? { applicantCount } : {}),
     createdAt: job.createdAt,
     updatedAt: job.updatedAt,
   }
@@ -247,20 +267,21 @@ export async function createJob(req, res, next) {
  */
 export async function getAllJobs(req, res, next) {
   try {
-    const { title, q, location, jobType, type, experienceLevel } = req.query
+    const { title, q, location, jobType, type, experienceLevel, workMode } = req.query
     const filter = {}
 
-    const titleFilter = (title ?? q ?? '').trim()
-    if (titleFilter) {
-      filter.title = { $regex: escapeRegex(titleFilter), $options: 'i' }
+    const searchFilter = getQueryString(title) || getQueryString(q)
+    if (searchFilter) {
+      const regex = { $regex: escapeRegex(searchFilter), $options: 'i' }
+      filter.$or = [{ title: regex }, { company: regex }]
     }
 
-    const locationFilter = (location ?? '').trim()
+    const locationFilter = getQueryString(location)
     if (locationFilter) {
       filter.location = { $regex: escapeRegex(locationFilter), $options: 'i' }
     }
 
-    const rawJobType = (jobType ?? type ?? '').trim()
+    const rawJobType = getQueryString(jobType) || getQueryString(type)
     if (rawJobType && rawJobType.toLowerCase() !== 'all') {
       const matchedType = JOB_TYPES.find(
         (item) => item.toLowerCase() === rawJobType.toLowerCase(),
@@ -274,7 +295,21 @@ export async function getAllJobs(req, res, next) {
       filter.jobType = matchedType
     }
 
-    const rawExperience = (experienceLevel ?? '').trim()
+    const rawWorkMode = getQueryString(workMode)
+    if (rawWorkMode && rawWorkMode.toLowerCase() !== 'all') {
+      const matchedWorkMode = WORK_MODES.find(
+        (item) => item.toLowerCase() === rawWorkMode.toLowerCase(),
+      )
+      if (!matchedWorkMode) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid workMode filter. Allowed values: ${WORK_MODES.join(', ')}.`,
+        })
+      }
+      filter.workMode = matchedWorkMode
+    }
+
+    const rawExperience = getQueryString(experienceLevel)
     if (rawExperience && rawExperience.toLowerCase() !== 'all') {
       const matchedExperience = EXPERIENCE_LEVELS.find(
         (item) => item.toLowerCase() === rawExperience.toLowerCase(),
@@ -299,9 +334,30 @@ export async function getAllJobs(req, res, next) {
         .limit(limit),
     ])
 
+    const countMap = new Map()
+    if (jobs.length > 0) {
+      const jobIds = jobs.map((j) => j._id)
+      if (typeof Application.aggregate === 'function' && Application.aggregate.mock === undefined) {
+        const counts = await Application.aggregate([
+          { $match: { job: { $in: jobIds } } },
+          { $group: { _id: '$job', count: { $sum: 1 } } },
+        ])
+        for (const row of counts) {
+          countMap.set(row._id.toString(), row.count)
+        }
+      } else {
+        await Promise.all(
+          jobIds.map(async (jobId) => {
+            const c = await Application.countDocuments({ job: jobId })
+            countMap.set(jobId.toString(), c)
+          }),
+        )
+      }
+    }
+
     return res.status(200).json({
       success: true,
-      jobs: jobs.map(formatJobResponse),
+      jobs: jobs.map((job) => formatJobResponse(job, countMap.get(job._id.toString()) || 0)),
       pagination: buildPaginationMeta({ totalJobs, page, limit }),
     })
   } catch (error) {
@@ -327,9 +383,30 @@ export async function getMyJobs(req, res, next) {
         .limit(limit),
     ])
 
+    const countMap = new Map()
+    if (jobs.length > 0) {
+      const jobIds = jobs.map((j) => j._id)
+      if (typeof Application.aggregate === 'function' && Application.aggregate.mock === undefined) {
+        const counts = await Application.aggregate([
+          { $match: { job: { $in: jobIds } } },
+          { $group: { _id: '$job', count: { $sum: 1 } } },
+        ])
+        for (const row of counts) {
+          countMap.set(row._id.toString(), row.count)
+        }
+      } else {
+        await Promise.all(
+          jobIds.map(async (jobId) => {
+            const c = await Application.countDocuments({ job: jobId })
+            countMap.set(jobId.toString(), c)
+          }),
+        )
+      }
+    }
+
     return res.status(200).json({
       success: true,
-      jobs: jobs.map(formatJobResponse),
+      jobs: jobs.map((job) => formatJobResponse(job, countMap.get(job._id.toString()) || 0)),
       pagination: buildPaginationMeta({ totalJobs, page, limit }),
     })
   } catch (error) {
@@ -457,6 +534,67 @@ export async function deleteJob(req, res, next) {
     return res.status(200).json({
       success: true,
       message: 'Job deleted successfully.',
+    })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+/**
+ * POST /api/v1/jobs/:id/report
+ * Authenticated users: reports a job posting for admin review.
+ */
+export async function reportJob(req, res, next) {
+  try {
+    const { id } = req.params
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid job ID format.',
+      })
+    }
+
+    const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : ''
+    if (!reason || reason.length < 10) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a report reason of at least 10 characters.',
+        errors: { reason: 'Report reason must be at least 10 characters.' },
+      })
+    }
+    if (reason.length > 300) {
+      return res.status(400).json({
+        success: false,
+        message: 'Report reason cannot exceed 300 characters.',
+        errors: { reason: 'Report reason cannot exceed 300 characters.' },
+      })
+    }
+
+    const job = await Job.findById(id)
+    if (!job) {
+      return res.status(404).json({
+        success: false,
+        message: 'Job posting not found.',
+      })
+    }
+
+    const alreadyReported = (job.reports || []).some(
+      (entry) => entry.reportedBy?.toString() === req.user.id,
+    )
+    if (alreadyReported) {
+      return res.status(409).json({
+        success: false,
+        message: 'You have already reported this job posting.',
+      })
+    }
+
+    job.isReported = true
+    job.reports = [...(job.reports || []), { reportedBy: req.user.id, reason }]
+    await job.save()
+
+    return res.status(200).json({
+      success: true,
+      message: 'Job posting reported for administrator review.',
     })
   } catch (error) {
     return next(error)

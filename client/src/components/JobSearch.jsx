@@ -42,8 +42,8 @@ function JobSearch({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Job title (e.g. Frontend, MERN)..."
-            aria-label="Job title"
+            placeholder="Job title or company (e.g. Frontend, CloudPulse)..."
+            aria-label="Job title or company"
             className="w-full rounded-xl border border-transparent bg-slate-50 py-3 pr-3 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-300 focus:bg-white focus:outline-none"
           />
         </label>

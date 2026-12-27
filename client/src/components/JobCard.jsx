@@ -30,13 +30,20 @@ function JobCard({ job }) {
             </div>
           </div>
 
-          <span
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${getJobTypeBadgeClasses(
-              jobType,
-            )}`}
-          >
-            {jobType}
-          </span>
+          <div className="flex shrink-0 flex-col items-end gap-1.5">
+            <span
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${getJobTypeBadgeClasses(
+                jobType,
+              )}`}
+            >
+              {jobType}
+            </span>
+            {job.isDemo && (
+              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                Demo Listing
+              </span>
+            )}
+          </div>
         </div>
 
         <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-slate-600">

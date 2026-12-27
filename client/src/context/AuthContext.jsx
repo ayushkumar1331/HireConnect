@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
-  fetchCurrentUser,
+  fetchSessionStatus,
   loginAccount,
   logoutAccount,
   registerAccount,
+  updateAccountProfile,
 } from '../services/authService'
 import { AuthContext } from './useAuth'
 
 /**
  * Provides authenticated user state backed by the server's HTTP-only JWT cookie.
- * No passwords or JWTs are ever stored in localStorage.
+ * Uses the non-401 /auth/session check on initial load so logged-out visitors
+ * never trigger console 401 errors.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
@@ -17,9 +19,10 @@ export function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async (signal) => {
     try {
-      const data = await fetchCurrentUser(signal)
-      setUser(data?.user || null)
-      return data?.user || null
+      const data = await fetchSessionStatus(signal)
+      const nextUser = data?.authenticated ? data?.user || null : null
+      setUser(nextUser)
+      return nextUser
     } catch (error) {
       if (error.name !== 'AbortError') {
         setUser(null)
@@ -37,8 +40,8 @@ export function AuthProvider({ children }) {
 
     async function hydrateUser() {
       try {
-        const data = await fetchCurrentUser(controller.signal)
-        setUser(data?.user || null)
+        const data = await fetchSessionStatus(controller.signal)
+        setUser(data?.authenticated ? data?.user || null : null)
       } catch (error) {
         if (error.name !== 'AbortError') {
           setUser(null)
@@ -74,16 +77,26 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
+  const updateProfile = useCallback(async (payload) => {
+    const data = await updateAccountProfile(payload)
+    if (data?.user) {
+      setUser(data.user)
+    }
+    return data
+  }, [])
+
   return (
     <AuthContext.Provider
       value={{
         user,
+        setUser,
         isAuthenticated: Boolean(user),
         isAuthLoading,
         register,
         login,
         logout,
         refreshUser,
+        updateProfile,
       }}
     >
       {children}

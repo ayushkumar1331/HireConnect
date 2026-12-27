@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
+    "seed:admin": "node src/utils/seedAdmin.js",
+    "seed:jobs": "node src/utils/seedJobs.js",
     "test": "node --test tests/*.test.js"
   },
   "keywords": [],
