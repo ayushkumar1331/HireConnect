@@ -201,6 +201,31 @@ function parsePagination(query) {
   return { page, limit, skip: (page - 1) * limit }
 }
 
+async function getApplicantCountMap(jobs) {
+  const countMap = new Map()
+  if (jobs.length === 0) return countMap
+
+  const jobIds = jobs.map((j) => j._id)
+  if (typeof Application.aggregate === 'function' && Application.aggregate.mock === undefined) {
+    const counts = await Application.aggregate([
+      { $match: { job: { $in: jobIds } } },
+      { $group: { _id: '$job', count: { $sum: 1 } } },
+    ])
+    for (const row of counts) {
+      countMap.set(row._id.toString(), row.count)
+    }
+  } else {
+    await Promise.all(
+      jobIds.map(async (jobId) => {
+        const c = await Application.countDocuments({ job: jobId })
+        countMap.set(jobId.toString(), c)
+      }),
+    )
+  }
+
+  return countMap
+}
+
 function buildPaginationMeta({ totalJobs, page, limit }) {
   const totalPages = Math.max(1, Math.ceil(totalJobs / limit))
   return {
@@ -334,26 +359,7 @@ export async function getAllJobs(req, res, next) {
         .limit(limit),
     ])
 
-    const countMap = new Map()
-    if (jobs.length > 0) {
-      const jobIds = jobs.map((j) => j._id)
-      if (typeof Application.aggregate === 'function' && Application.aggregate.mock === undefined) {
-        const counts = await Application.aggregate([
-          { $match: { job: { $in: jobIds } } },
-          { $group: { _id: '$job', count: { $sum: 1 } } },
-        ])
-        for (const row of counts) {
-          countMap.set(row._id.toString(), row.count)
-        }
-      } else {
-        await Promise.all(
-          jobIds.map(async (jobId) => {
-            const c = await Application.countDocuments({ job: jobId })
-            countMap.set(jobId.toString(), c)
-          }),
-        )
-      }
-    }
+    const countMap = await getApplicantCountMap(jobs)
 
     return res.status(200).json({
       success: true,
@@ -383,26 +389,7 @@ export async function getMyJobs(req, res, next) {
         .limit(limit),
     ])
 
-    const countMap = new Map()
-    if (jobs.length > 0) {
-      const jobIds = jobs.map((j) => j._id)
-      if (typeof Application.aggregate === 'function' && Application.aggregate.mock === undefined) {
-        const counts = await Application.aggregate([
-          { $match: { job: { $in: jobIds } } },
-          { $group: { _id: '$job', count: { $sum: 1 } } },
-        ])
-        for (const row of counts) {
-          countMap.set(row._id.toString(), row.count)
-        }
-      } else {
-        await Promise.all(
-          jobIds.map(async (jobId) => {
-            const c = await Application.countDocuments({ job: jobId })
-            countMap.set(jobId.toString(), c)
-          }),
-        )
-      }
-    }
+    const countMap = await getApplicantCountMap(jobs)
 
     return res.status(200).json({
       success: true,

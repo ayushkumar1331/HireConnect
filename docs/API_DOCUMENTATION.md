@@ -27,13 +27,15 @@ All responses return JSON with `{ success: true | false, ... }`.
 
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| `GET` | `/jobs` | Public | Search (`title`/`q` matches title or company), filter (`location`, `jobType`, `workMode`, `experienceLevel`), paginate (`page`, `limit`) |
+| `GET` | `/jobs` | Public | Search (`title`/`q` matches title or company), filter (`location`, `jobType`, `workMode`, `experienceLevel`), paginate (`page`, `limit`). Includes `isDemo` boolean on each job |
 | `GET` | `/jobs/my-jobs` | Recruiter | List recruiter's own jobs with `applicantCount` |
-| `GET` | `/jobs/:id` | Public | Get single job details |
-| `POST` | `/jobs` | Recruiter | Create a job posting (recruiter ID taken from JWT) |
+| `GET` | `/jobs/:id` | Public | Get single job details (includes `isDemo` boolean) |
+| `POST` | `/jobs` | Recruiter | Create a job posting (recruiter ID taken from JWT; `isDemo` defaults to `false`) |
 | `PUT` | `/jobs/:id` | Recruiter (Owner) | Update own job posting |
 | `DELETE` | `/jobs/:id` | Recruiter (Owner) | Delete own job posting |
 | `POST` | `/jobs/:id/report` | Authenticated | Report an inappropriate job posting (`reason` min 10 chars) |
+
+> **Demo data:** Running `npm run seed:jobs` in `server/` inserts 20 fictional sample jobs with `isDemo: true` owned by `demo.recruiter@hireconnect.example`. The script is idempotent and skips already-seeded demo jobs on repeat runs.
 
 ## Job Applications
 

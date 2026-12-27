@@ -27,10 +27,11 @@
 | `applicationDeadline` | Date | Required |
 | `recruiter` | ObjectId -> `User` | Required, indexed |
 | `isReported` | Boolean | Default `false`, indexed |
+| `isDemo` | Boolean | Default `false`, indexed; `true` for fictional sample jobs created by `npm run seed:jobs` |
 | `reports` | Array | `[{ reportedBy: ObjectId -> User, reason: String, createdAt: Date }]` |
 | `timestamps` | Date | `createdAt`, `updatedAt` |
 
-**Indexes:** `{ recruiter: 1 }`, `{ createdAt: -1 }`, `{ jobType: 1, experienceLevel: 1 }`, `{ isReported: 1 }`.
+**Indexes:** `{ recruiter: 1 }`, `{ createdAt: -1 }`, `{ jobType: 1, experienceLevel: 1 }`, `{ isReported: 1 }`, `{ isDemo: 1 }`.
 
 ## 3. Application (`applications`)
 

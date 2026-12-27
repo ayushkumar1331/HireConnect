@@ -1,6 +1,6 @@
 # HireConnect – My Learning Notes
 
-Personal notes while building **HireConnect** (a MERN job and internship portal) day by day.
+Early day-by-day notes while building **HireConnect** (Days 1–3). For current architecture, security, authentication, application flow, and interview preparation notes, see [docs/LEARNING_NOTES.md](docs/LEARNING_NOTES.md).
 
 ---
 
@@ -74,11 +74,11 @@ Files in `server/src/`:
 - `config/db.js`: Holds `connectDB()` using Mongoose so database connection logic isn't mixed into `index.js` or `app.js`.
 - `models/.gitkeep` and `utils/.gitkeep`: Empty-folder placeholders so Git keeps those directories ready for upcoming days.
 
-### Why `await connectDB()` Runs Before `app.listen()`
-In `server/src/index.js`, `app.listen(PORT)` only runs inside `try` *after* `await connectDB()` finishes. If `MONGODB_URI` is missing or MongoDB Atlas fails to connect, the `catch` block logs the error and runs `process.exit(1)`. That stops the server from accepting API requests when the database isn't even connected.
+### Current Startup Flow (`server/src/index.js`)
+Originally on Day 3, `server/src/index.js` waited for `await connectDB()` before calling `app.listen(PORT)` so the server exited if MongoDB failed. **Current behavior:** `index.js` validates `JWT_SECRET`, calls `app.listen(PORT)` immediately so `GET /api/v1/health` always responds, and connects/retries MongoDB in the background every 10 seconds. Database-backed routes return `503 DATABASE_UNAVAILABLE` until Atlas connects.
 
 ### Environment Variables & `.gitignore`
-- `server/.env` stores local config (`PORT=5000`, `MONGODB_URI`, `CLIENT_URL=http://localhost:5173`) and is excluded from Git by `server/.gitignore` (checked with `git check-ignore -v server/.env`).
+- `server/.env` stores local config (`PORT=5000`, `MONGODB_URI`, `CLIENT_URL=http://localhost:5173`, `JWT_SECRET`, `JWT_EXPIRES_IN`) and is excluded from Git by the root `.gitignore` (`git check-ignore -v server/.env`).
 - `server/.env.example` is committed to Git with placeholder values only (`MONGODB_URI=your_mongodb_connection_string`) so anyone cloning the repo knows which variables are required without exposing real credentials.
 
 ### Real Errors & Debugging Experiences from Day 3

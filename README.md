@@ -4,6 +4,26 @@
 
 ---
 
+## Project Motivation & Development Journey
+
+- **Why I built this:** [TODO: Add 1–2 sentences explaining why you decided to build HireConnect.]
+- **What I learned:** [TODO: Briefly mention the core concepts or challenges that stood out to you while building it.]
+- **Key milestones:** [TODO: Optional — summarize the order in which you built frontend, backend, auth, dashboards, and deployment prep.]
+
+> **Note:** Earlier day-by-day setup notes are preserved in [LEARNING_NOTES.md](LEARNING_NOTES.md), and the current architecture/interview notes live in [docs/LEARNING_NOTES.md](docs/LEARNING_NOTES.md).
+
+---
+
+## Demo Data Notice
+
+To make the portal easy to explore without starting from an empty database, HireConnect includes an idempotent seed script ([server/src/utils/seedJobs.js](server/src/utils/seedJobs.js)) that inserts **20 fictional sample job and internship listings**:
+
+- Every seeded listing has `isDemo: true`, a `(Demo)` company suffix, a `[Demo Listing — Not a real vacancy]` description prefix, and an amber **Demo Listing** badge in the UI.
+- These are **not real job vacancies** and are provided strictly for testing search, filters, pagination, and application flows.
+- Seeded jobs are owned by a dedicated demo recruiter account (`demo.recruiter@hireconnect.example`) created with a random password; existing student and recruiter accounts are never modified.
+
+---
+
 ## Key Features
 
 - **Authentication & RBAC**
@@ -40,7 +60,26 @@
 
 ## Screenshots
 
-> Add screenshots of your running deployment here (Home, Jobs Board, Job Details & Apply Form, Student Dashboard, Recruiter Dashboard, Admin Dashboard).
+To add real screenshots from your running application:
+
+1. Start both `server/` (`npm run dev`) and `client/` (`npm run dev`).
+2. Create a `docs/screenshots/` folder and save PNG screenshots of:
+   - `docs/screenshots/home.png` – Home page
+   - `docs/screenshots/jobs-board.png` – Jobs board showing search, filters, and `Demo Listing` badges
+   - `docs/screenshots/job-details.png` – Job details & apply form
+   - `docs/screenshots/student-dashboard.png` – Student dashboard & application tracking
+   - `docs/screenshots/recruiter-dashboard.png` – Recruiter dashboard & applicant management
+   - `docs/screenshots/admin-dashboard.png` – Admin dashboard & moderation
+3. Embed each saved image below using standard Markdown:
+
+```md
+![Home Page](docs/screenshots/home.png)
+![Jobs Board](docs/screenshots/jobs-board.png)
+![Job Details](docs/screenshots/job-details.png)
+![Student Dashboard](docs/screenshots/student-dashboard.png)
+![Recruiter Dashboard](docs/screenshots/recruiter-dashboard.png)
+![Admin Dashboard](docs/screenshots/admin-dashboard.png)
+```
 
 ---
 
@@ -87,7 +126,7 @@ HireConnect/
 │   │   ├── middlewares/      # authMiddleware, errorMiddleware, securityMiddleware
 │   │   ├── models/           # User, Job, Application, Notification
 │   │   ├── routes/           # Express v5 routers mounted under /api/v1
-│   │   ├── utils/            # jwt.js, cloudinary.js, seedAdmin.js
+│   │   ├── utils/            # jwt.js, cloudinary.js, seedAdmin.js, seedJobs.js
 │   │   ├── app.js            # Express app setup
 │   │   └── index.js          # Server bootstrap
 │   ├── tests/                # Node native integration test suite (api.test.js)
@@ -104,7 +143,7 @@ HireConnect/
 
 ### Prerequisites
 
-- Node.js v18+ (tested with Node v24)
+- Node.js v20.19+ (`mongoose 9.13.2` engine requirement; tested with Node `v26.14.0`)
 - MongoDB Atlas cluster or local MongoDB URI
 
 ### 1. Backend Setup (`server/`)
@@ -115,13 +154,19 @@ npm install
 cp .env.example .env
 ```
 
-Edit `server/.env` with your real `MONGODB_URI` and a strong `JWT_SECRET` (at least 32 characters). Start the API server:
+Edit `server/.env` with your real `MONGODB_URI` and a strong `JWT_SECRET` (recommended: 32+ random characters). Start the API server:
 
 ```bash
 npm run dev
 ```
 
 The API listens on `http://localhost:5000` (check health at `GET /api/v1/health`).
+
+Optional: Seed 20 fictional demo job listings (safe to re-run; skips existing demo jobs):
+
+```bash
+npm run seed:jobs
+```
 
 Optional: Seed an Admin account using environment variables:
 

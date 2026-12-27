@@ -31,19 +31,14 @@ function stripDollarKeys(value) {
 }
 
 /**
- * Prevents MongoDB operator injection ($gt, $ne, etc.) in JSON bodies and query objects.
+ * Prevents MongoDB operator injection ($gt, $ne, etc.) in JSON request bodies.
+ * Note: In Express 5, `req.query` is a read-only getter returning a fresh object
+ * on each access, so controllers validate query values as strings via helpers
+ * such as `getQueryString()` rather than relying on in-place mutation here.
  */
 export function sanitizeInputs(req, res, next) {
   if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
     req.body = stripDollarKeys(req.body)
-  }
-
-  if (req.query && typeof req.query === 'object') {
-    for (const key of Object.keys(req.query)) {
-      if (key.startsWith('$') || key.includes('.')) {
-        delete req.query[key]
-      }
-    }
   }
 
   next()

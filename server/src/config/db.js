@@ -25,8 +25,8 @@ function attachConnectionListeners() {
 
 /**
  * Connects to MongoDB using MONGODB_URI from environment variables.
- * Throws if the URI is missing or the initial connection fails so the HTTP
- * server never binds before the database is ready.
+ * Throws if the URI is missing or the connection attempt fails; `index.js`
+ * handles retries in the background so `/api/v1/health` remains reachable.
  */
 export async function connectDB() {
   const mongoUri = process.env.MONGODB_URI?.trim()
