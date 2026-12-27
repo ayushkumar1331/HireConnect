@@ -4,11 +4,28 @@
 
 ---
 
-## Project Motivation & Development Journey
+## Why I Built HireConnect
 
-- **Why I built this:** [TODO: Add 1–2 sentences explaining why you decided to build HireConnect.]
-- **What I learned:** [TODO: Briefly mention the core concepts or challenges that stood out to you while building it.]
-- **Key milestones:** [TODO: Optional — summarize the order in which you built frontend, backend, auth, dashboards, and deployment prep.]
+As a computer science student, I wanted to build something more practical than basic frontend projects. I decided to create HireConnect because finding internships and entry-level opportunities is an important part of a student's journey, and I wanted to understand how a job portal actually works behind the scenes.
+
+The idea was to build one platform where students can explore opportunities and recruiters can post jobs and manage applications. I also wanted to challenge myself by working on both frontend and backend development instead of focusing on only one side.
+
+## My Development Journey
+
+I started by building the frontend using React, Vite, and Tailwind CSS. After that, I worked on the backend with Node.js and Express.js and used MongoDB to store user accounts, job listings, and applications.
+
+During development, I worked on features such as:
+
+- Student and recruiter registration and login.
+- Role-based access for students, recruiters, and administrators.
+- Job posting, searching, and filtering.
+- Applying for jobs and tracking application status.
+- Recruiter dashboards for managing job listings and applicants.
+- Admin features for managing the platform.
+
+I also spent time testing the APIs, connecting the frontend with the backend, fixing errors, and improving the project structure.
+
+This project helped me understand how different parts of a full-stack application work together. I am still learning, and I see HireConnect as an opportunity to improve my development skills through building, testing, debugging, and maintaining a complete application.
 
 > **Note:** Earlier day-by-day setup notes are preserved in [LEARNING_NOTES.md](LEARNING_NOTES.md), and the current architecture/interview notes live in [docs/LEARNING_NOTES.md](docs/LEARNING_NOTES.md).
 
